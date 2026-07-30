@@ -1,0 +1,11 @@
+node_modules
+.pio
+build
+__pycache__
+*.pyc
+.gradle
+.idea
+dist
+*.zip
+firmware/Marlin/src/
+firmware/Marlin/lib/

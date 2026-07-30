@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ZioUnified</string>
+    <string name="tab_camera">Camera</string>
+    <string name="tab_feeders">Feeders</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="ip_hint">ESP: 192.168.4.1 / Bridge: 192.168.1.x:9999</string>
+    <string name="load">Load</string>
+    <string name="unload">Unload</string>
+    <string name="purge">Purge</string>
+    <string name="no_stream">No stream</string>
+</resources>

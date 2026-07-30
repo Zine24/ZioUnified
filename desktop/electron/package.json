@@ -1,0 +1,38 @@
+{
+  "name": "zio-visualizer",
+  "version": "1.0.0",
+  "description": "ZioUnified Desktop Visualizer – ESP32 + Marlin + ZiMMU control",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "node build.js",
+    "build:win": "node build.js --win"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.zinemotion.zio-visualizer",
+    "productName": "ZioUnified Visualizer",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "../Desktop_Visualizer/**/*"
+    ],
+    "win": {
+      "target": ["nsis"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "author": "ZineMotion",
+  "license": "MIT"
+}

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en" data-theme="neon">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Electron Vizualizer by ZineMotion</title>
+  <link rel="manifest" href="./manifest.json"/>
+  <link rel="icon" type="image/png" href="./icon-192.png"/>
+  <link rel="stylesheet" href="./styles.css"/>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand__title">ZioUnified Visualizer</div>
+      <div class="brand__sub">ZiMMU &middot; 4 Feeders &middot; Marlin USB &middot; Print Queue &middot; 3D Preview</div>
+    </div>
+    <div class="conn">
+      <label class="conn__label">Profile</label>
+      <select id="profileSelect" class="conn__input" style="width:auto;min-width:140px"></select>
+      <label class="conn__label">Port</label>
+      <input id="profilePort" class="conn__input" style="width:80px" />
+      <label class="conn__label">Baud</label>
+      <select id="serialBaudTop" class="conn__input" style="width:auto;min-width:90px">
+        <option value="250000">250000</option>
+        <option value="115200">115200</option>
+        <option value="57600">57600</option>
+        <option value="38400">38400</option>
+        <option value="19200">19200</option>
+      </select>
+      <label class="conn__label">ESP IP</label>
+      <input id="ip" class="conn__input" placeholder="192.168.1.50" />
+      <button id="connect" class="btn">Connect</button>
+      <span id="status" class="status">Disconnected</span>
+      <label class="conn__label" style="margin-left:8px">Theme</label>
+      <select id="themeSelect" class="conn__input" style="width:auto;min-width:100px">
+        <option value="neon">Neon</option>
+        <option value="supernova">Blue</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Col 1: navegacion -->
+    <aside class="col col--left">
+      <div class="panel">
+        <div class="panel__title">Views</div>
+        <button class="btn btn--full" data-view="camera">Camera</button>
+        <button class="btn btn--full" data-view="printer">Printer</button>
+        <button class="btn btn--full" data-view="printq">Print Queue</button>
+        <button class="btn btn--full" data-view="serial">Serial</button>
+        <button class="btn btn--full" data-view="gcode3d">3D Viewer</button>
+        <button class="btn btn--full" data-view="feeder">Feeders</button>
+        <button class="btn btn--full" data-view="imu">IMU</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel__title">Printer Quick</div>
+        <button class="btn btn--full" id="quickPause">Pause (M25)</button>
+        <button class="btn btn--full" id="quickResume">Resume (M24)</button>
+        <button class="btn btn--full" id="quickHome">Home (G28)</button>
+        <button class="btn btn--full" id="quickStatus">Status (M105)</button>
+        <button class="btn btn--full" id="quickSdStatus">SD (M27)</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel__title">Video Controls</div>
+        <button class="btn btn--full" id="vidRecStart">REC START</button>
+        <button class="btn btn--full" id="vidRecStop">REC STOP</button>
+        <button class="btn btn--full" id="vidRecList">LIST</button>
+        <button class="btn btn--full" id="vidRecDownload">DOWNLOAD</button>
+      </div>
+    </aside>
+
+    <!-- Col 2: contenido -->
+    <main class="col col--center">
+      <section class="panel panel--content" id="view-camera">
+        <div class="panel__title">Embedded Camera Stream</div>
+        <div class="hint">MJPEG: <span class="mono" id="streamUrl">http://&lt;ip&gt;:81/stream</span></div>
+        <div class="frame"><img id="stream" alt="Camera stream" /></div>
+        <div class="row"><button class="btn" id="streamReconnect">Reconnect</button></div>
+      </section>
+
+      <section class="panel panel--content is-hidden" id="view-printer">
+        <div class="panel__title">Printer Status</div>
+        <div class="hint">Marlin over USB Serial (Web Serial API). Connect via Serial Console tab.</div>
+        <div class="printerGrid">
+          <div class="box"><div class="box__title">Temperatures</div><pre class="mono" id="printerTemps">No data</pre></div>
+          <div class="box"><div class="box__title">Position</div><pre class="mono" id="printerPos">No data</pre></div>
+          <div class="box"><div class="box__title">Status</div><pre class="mono" id="printerState">Disconnected</pre></div>
+          <div class="box"><div class="box__title">Last Response</div><pre class="mono" id="printerLastResp">&mdash;</pre></div>
+          <div class="box"><div class="box__title">Profile</div><pre class="mono" id="printerProfileInfo">---</pre></div>
+        </div>
+        <div class="row">
+          <button class="btn" id="printerPause">Pause (M25)</button>
+          <button class="btn" id="printerResume">Resume (M24)</button>
+          <button class="btn" id="printerHome">Home (G28)</button>
+          <button class="btn" id="printerStatus">Query (M105)</button>
+          <button class="btn" id="printerSdStatus">SD (M27)</button>
+        </div>
+        <details style="margin-top:8px;padding:8px;border:1px solid var(--border);border-radius:8px">
+          <summary style="font-size:12px;color:var(--cyan);cursor:pointer">SD Card Files</summary>
+          <div class="row" style="margin-top:6px">
+            <button class="btn" id="sdListBtn">List Files (M20)</button>
+            <button class="btn" id="sdPrintBtn" disabled>Print Selected</button>
+            <button class="btn" id="sdStopBtn">Stop (M25)</button>
+            <span class="mono" id="sdStatus" style="font-size:10px;color:var(--muted);margin-left:4px"></span>
+          </div>
+          <select id="sdFileList" class="conn__input" style="width:100%;margin-top:4px;min-height:80px" size="4"></select>
+        </details>
+        <details style="margin-top:8px;padding:8px;border:1px solid var(--border);border-radius:8px">
+          <summary style="font-size:12px;color:var(--cyan);cursor:pointer">Bed &amp; Print Volume</summary>
+          <div style="display:grid;grid-template-columns:auto 1fr auto 1fr auto 1fr;gap:6px 10px;align-items:center;margin-top:6px">
+            <label style="font-size:11px;color:var(--muted)">Bed X (mm)</label>
+            <input id="bedX" class="conn__input" type="number" min="1" max="1000" style="width:80px" />
+            <label style="font-size:11px;color:var(--muted)">Bed Y (mm)</label>
+            <input id="bedY" class="conn__input" type="number" min="1" max="1000" style="width:80px" />
+            <label style="font-size:11px;color:var(--muted)">Max Z (mm)</label>
+            <input id="bedZ" class="conn__input" type="number" min="1" max="1000" style="width:80px" />
+          </div>
+          <div class="row" style="margin-top:6px">
+            <span class="mono" style="font-size:10px;color:var(--cyan)" id="profileStatus">auto-save enabled</span>
+          </div>
+        </details>
+      </section>
+
+      <!-- Print Queue -->
+      <section class="panel panel--content is-hidden" id="view-printq">
+        <div class="panel__title">Print Queue &amp; Session Manager</div>
+        <div class="hint">Queue multiple G-code files. Pause/Resume keeps position for later continuation.</div>
+
+        <div id="activePrintPanel" class="printActivePanel">
+          <div class="panel__title" style="margin:0 0 6px">Active Print</div>
+          <div id="activePrintContent" class="printActiveContent">No active print.</div>
+        </div>
+
+        <div id="printQueueList" class="printQueueList">
+          <div class="printQueueEmpty">Queue is empty. Load a G-code in 3D Viewer and click &quot;Add to Queue&quot;.</div>
+        </div>
+
+        <div class="row">
+          <button class="btn" id="printQueueClear">Clear Completed</button>
+          <button class="btn" id="printQueueClearAll">Clear All</button>
+          <span class="mono" id="printQueueCount" style="color:var(--muted);font-size:12px">0 items</span>
+        </div>
+      </section>
+
+      <section class="panel panel--content is-hidden" id="view-serial">
+        <div class="panel__title">Serial Console (USB &rarr; Marlin)</div>
+        <div class="serialConnect">
+          <select id="serialPorts" class="conn__input" style="min-width:130px"></select>
+          <button class="btn btn--mini" id="serialScanBtn" title="Authorise a new serial port">Scan</button>
+          <select id="serialBaud">
+            <option value="250000">250000</option>
+            <option value="115200">115200</option>
+            <option value="57600">57600</option>
+            <option value="38400">38400</option>
+            <option value="19200">19200</option>
+          </select>
+          <button class="btn" id="serialConnect">Connect</button>
+          <button class="btn" id="serialDisconnect" disabled>Disconnect</button>
+          <span class="mono" id="serialProfileInfo" style="font-size:10px;color:var(--muted);margin-left:4px"></span>
+        </div>
+        <div class="serialOutput mono" id="serialOutput">[Disconnected — Click Scan or Connect above to find serial ports]</div>
+        <div class="serialInputRow">
+          <input id="serialInput" class="conn__input" placeholder="G-code (e.g. G28)" disabled />
+          <button class="btn" id="serialSend" disabled>Send</button>
+        </div>
+      </section>
+
+      <!-- 3D G-Code Viewer -->
+      <section class="panel panel--content is-hidden" id="view-gcode3d">
+        <div class="panel__title">3D G-Code Viewer</div>
+        <div class="hint">Preview toolpaths colored by extruder. Then print or queue.</div>
+        <div class="gcode3d-toolbar">
+          <input type="file" id="gcodeFileInput" accept=".gcode,.g,.gc,.gco" />
+          <button class="btn" id="gcodeLoadSample">Sample</button>
+          <label>Layer: <input type="range" id="gcodeLayerSlider" min="0" max="100" value="100" class="slider" /></label>
+          <span class="mono" id="gcodeInfo" style="font-size:11px;color:var(--muted)">No file</span>
+        </div>
+        <div class="gcode3d-toolbar">
+          <button class="btn" id="gcodePrintNow" disabled>Print Now</button>
+          <button class="btn" id="gcodeAddQueue" disabled>Add to Queue</button>
+          <span class="mono" id="gcodeFileName" style="font-size:11px;color:var(--cyan)"></span>
+        </div>
+        <div id="gcode3dContainer" class="gcode3d-container"></div>
+      </section>
+
+      <!-- ZiMMU Feeders -->
+      <section class="panel panel--content is-hidden" id="view-feeder">
+        <div class="panel__title">ZiMMU Feeder Control (4 feeders)</div>
+        <div class="hint">Select material and color per feeder.</div>
+        <div id="feederGrid" class="feederGrid"><div class="muted" style="padding:20px;text-align:center">Loading feeders...</div></div>
+        <div class="row">
+          <button class="btn" id="feederReport">Report</button>
+          <button class="btn" id="feederSerialCmd">Serial Console</button>
+          <button class="btn" id="feederRefresh">Refresh</button>
+        </div>
+      </section>
+
+      <section class="panel panel--content is-hidden" id="view-imu">
+        <div class="panel__title">MPU6050</div>
+        <div class="grid">
+          <div class="box"><div class="box__title">Horizon</div><canvas id="horizon" width="520" height="260"></canvas></div>
+          <div class="box"><div class="box__title">Readings</div><pre class="mono" id="imuOut">Disconnected.</pre></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Col 3: estado global -->
+    <aside class="col col--right">
+      <div class="panel">
+        <div class="panel__title">Active View</div>
+        <div class="pill mono" id="activeView">camera</div>
+      </div>
+
+      <div class="panel" id="printMiniPanel">
+        <div class="panel__title">Print Status</div>
+        <div id="printMiniContent" class="mono" style="font-size:11px">No active print</div>
+      </div>
+
+      <div class="panel" id="feederStatusPanel">
+        <div class="panel__title">Feeders</div>
+        <div id="feederMinis" class="feederMinis"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel__title">Live IMU</div>
+        <div class="mono" id="imuSummary">&mdash;</div>
+      </div>
+    </aside>
+  </div>
+
+  <canvas id="starsCanvas" class="stars-canvas"></canvas>
+  <!-- Pre-render feeders immediately (before Three.js module loads) -->
+  <script>
+  (function(){
+    var grid = document.getElementById("feederGrid");
+    if (!grid) return;
+    var colors = ["#ff0099","#00fff0","#ffcc00","#00ff66"];
+    var names = ["PLA","PETG","TPU","PolyCarb"];
+    var html = '<div style="display:flex;align-items:center;gap:12px;padding:8px 12px;margin:0 0 12px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,0,153,.25)"><span style="font-weight:700;font-size:13px">Active Tool:</span><span style="font-size:18px;font-weight:900;color:var(--cyan)">T?</span><span style="margin-left:auto;font-size:11px;color:var(--muted)">Click Refresh after connecting</span></div>';
+    for (var i = 0; i < 4; i++) {
+      html += '<div class="feederCard" style="border-color:' + colors[i] + '"><div class="feederCard__header"><span class="feederCard__badge" style="background:' + colors[i] + '">F' + i + '</span><span class="feederCard__title">' + names[i] + '</span></div><div class="feederCard__body"><label>Material</label><input class="conn__input" value="' + names[i] + '" disabled /><label>Color</label><input type="color" class="conn__input" value="' + colors[i] + '" disabled style="width:100%;height:40px" /><div style="margin:6px 0 2px;font-size:11px;color:var(--muted)">Extrusion (mm):</div><div class="feederParamsGrid"><label>Purge</label><input class="conn__input" type="number" value="30" disabled /><label>Load</label><input class="conn__input" type="number" value="250" disabled /><label>Unload</label><input class="conn__input" type="number" value="250" disabled /></div><div class="feederCard__actions"><span class="muted" style="font-size:11px">Connect serial to enable controls</span></div></div></div>';
+    }
+    grid.innerHTML = html;
+  })();
+  </script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script>if("serviceWorker"in navigator){navigator.serviceWorker.register("./sw.js")}</script>
+  <script type="module" src="./app.js?v=3"></script>
+</body>
+</html>

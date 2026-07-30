@@ -1,0 +1,15 @@
+Unified ZiMMU firmware workspace
+
+Compile Marlin from:
+C:\Users\zinem\Documents\New project\ZioUnified\firmware\Marlin
+
+Compile the CNC feeder node from:
+C:\Users\zinem\Documents\New project\ZioUnified\firmware\ZiMMU_CNC_Node
+
+Do not compile from:
+C:\Users\zinem\Documents\New project\ZiMMU_Package\Marlin
+
+Reason:
+- ZiMMU_Package\Marlin is only a patch pack with partial files.
+- Marlin is the full Marlin tree copied from the working desktop source.
+- ZiMMU_CNC_Node contains the feeder controller firmware for the CNC shield node.
